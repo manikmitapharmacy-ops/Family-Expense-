@@ -1,0 +1,1466 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#4338ca">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Family Expense (পারিবারিক হিসাব)</title>
+<style>
+  :root {
+    --pri: #4338ca; --pri2: #6366f1; --bg: #eef2ff; --card: #ffffff; --txt: #1e1b4b;
+    --mut: #64748b; --line: #e2e8f0; --in: #16a34a; --out: #dc2626; --track: #e2e8f0;
+    --shadow: 0 6px 20px rgba(67, 56, 202, .08); --radius: 16px;
+  }
+  body.dark {
+    --bg: #0b1020; --card: #161d33; --txt: #e2e8f0; --mut: #94a3b8; --line: #263252;
+    --track: #263252; --shadow: none; --pri: #818cf8; --pri2: #6366f1;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: system-ui, "Noto Sans Bengali", "Nirmala UI", "Segoe UI", sans-serif;
+    background: var(--bg); color: var(--txt); min-height: 100vh; padding-bottom: 84px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 0 14px; }
+
+  /* Header */
+  header.top {
+    position: sticky; top: 0; z-index: 20; background: linear-gradient(120deg, #3730a3, #4338ca 55%, #6366f1);
+    color: #fff; box-shadow: 0 4px 16px rgba(55, 48, 163, .25);
+  }
+  header.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 12px; padding-bottom: 12px; }
+  .brand b { font-size: 1.05rem; display: block; }
+  .brand small { opacity: .85; font-size: .78rem; }
+  .actions { display: flex; gap: 6px; }
+  .icon-btn {
+    background: rgba(255,255,255,.16); color: #fff; border: 1px solid rgba(255,255,255,.25);
+    border-radius: 10px; padding: 7px 10px; font: inherit; font-size: .85rem; cursor: pointer; transition: transform .15s, background .2s;
+  }
+  select#g-year option { color: #1e1b4b; }
+  .icon-btn:hover { background: rgba(255,255,255,.3); transform: translateY(-1px); }
+
+  /* Views */
+  .view { display: none; padding-top: 14px; animation: fadeIn .3s ease; }
+  .view.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  /* Cards */
+  .card { background: var(--card); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); border: 1px solid var(--line); margin-bottom: 14px; }
+  .card h3 { margin: 0 0 12px; font-size: 1rem; }
+  .head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+  .head h3 { margin: 0; }
+
+  /* Quick buttons */
+  .quick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .qbtn {
+    border: none; color: #fff; font: inherit; font-weight: 700; font-size: 1rem; padding: 16px 10px;
+    border-radius: var(--radius); cursor: pointer; box-shadow: 0 8px 18px rgba(0,0,0,.12);
+    transition: transform .15s, filter .2s;
+  }
+  .qbtn:hover { transform: translateY(-2px); filter: brightness(1.05); }
+  .qbtn:active { transform: scale(.97); }
+  .qbtn.in { background: linear-gradient(135deg, #16a34a, #22c55e); }
+  .qbtn.out { background: linear-gradient(135deg, #dc2626, #f97316); }
+
+  /* Summary cards */
+  .sum { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+  @media (min-width: 720px) { .sum { grid-template-columns: repeat(3, 1fr); } }
+  .sc { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; box-shadow: var(--shadow); animation: rise .5s ease both; }
+  .sc small { color: var(--mut); font-size: .78rem; }
+  .sc b { display: block; font-size: 1.15rem; margin-top: 4px; }
+  .sc.in b { color: var(--in); } .sc.out b { color: var(--out); }
+  .sc.pri b { color: var(--pri); }
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+
+  /* Donuts */
+  .donuts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .donuts3 { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  @media (min-width: 720px) { .donuts3 { grid-template-columns: repeat(3, 1fr); } }
+  .dbox { text-align: center; }
+  .dlabel { font-weight: 600; font-size: .9rem; margin-bottom: 4px; }
+  .donut { width: 150px; height: 150px; display: block; margin: 0 auto; }
+  .donut circle { transition: stroke-dasharray .8s ease; }
+  .dc-main { font-size: 11px; font-weight: 700; fill: var(--txt); }
+  .dc-sub { font-size: 8px; fill: var(--mut); }
+  .legend { margin-top: 8px; font-size: .8rem; text-align: left; }
+  .lg { display: flex; align-items: center; gap: 6px; padding: 2px 0; }
+  .lg i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; flex-shrink: 0; }
+  .lg b { margin-left: auto; }
+
+  /* Transactions */
+  .filters { display: grid; grid-template-columns: 1fr; gap: 8px; margin-bottom: 10px; }
+  @media (min-width: 620px) { .filters { grid-template-columns: 2fr 1fr 1fr; } }
+  .tx { display: flex; align-items: center; gap: 10px; padding: 10px 2px; border-bottom: 1px solid var(--line); animation: rise .35s ease both; }
+  .tx-ico { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-weight: 700; flex-shrink: 0; color: #fff; }
+  .tx-ico.in { background: var(--in); } .tx-ico.out { background: var(--out); }
+  .tx-main { flex: 1; min-width: 0; }
+  .tx-main b { font-size: .95rem; }
+  .tx-main small { display: block; color: var(--mut); font-size: .75rem; margin-top: 2px; }
+  .tag { background: var(--bg); padding: 1px 6px; border-radius: 6px; font-size: .7rem; border: 1px solid var(--line); }
+  .tx-amt { font-weight: 700; white-space: nowrap; font-size: .92rem; }
+  .tx-amt.in { color: var(--in); } .tx-amt.out { color: var(--out); }
+  .tx-act { display: flex; gap: 4px; }
+  .tx-act button { background: var(--bg); border: 1px solid var(--line); color: var(--txt); border-radius: 8px; padding: 4px 7px; cursor: pointer; font-size: .85rem; }
+
+  /* Buttons */
+  .btn { border: none; border-radius: 11px; padding: 10px 14px; font: inherit; font-weight: 600; cursor: pointer; color: #fff; background: var(--pri); transition: transform .15s, filter .2s; }
+  .btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+  .btn:active { transform: scale(.97); }
+  .btn-ghost { background: var(--bg); color: var(--txt); border: 1px solid var(--line); }
+  .btn-in { background: var(--in); } .btn-out { background: var(--out); }
+  .btn-sm { padding: 6px 10px; font-size: .82rem; border-radius: 9px; }
+  .row-inline { display: flex; gap: 8px; flex-wrap: wrap; align-items: stretch; }
+  .row-inline > * { flex: 1 1 140px; min-width: 0; }
+
+  input, select, textarea {
+    font: inherit; width: 100%; padding: 10px 12px; border-radius: 11px; border: 1px solid var(--line);
+    background: var(--card); color: var(--txt); outline: none; transition: box-shadow .2s, border-color .2s;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--pri2); box-shadow: 0 0 0 3px rgba(99,102,241,.25); }
+  textarea { min-height: 120px; resize: vertical; }
+  label { display: block; font-size: .82rem; color: var(--mut); margin: 10px 0 4px; }
+
+  /* Annual table */
+  .tbl-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; min-width: 480px; }
+  th, td { padding: 9px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  thead th { color: var(--mut); font-weight: 600; font-size: .8rem; }
+  tfoot td { font-weight: 800; border-top: 2px solid var(--pri); border-bottom: none; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+  .d-pos { background: var(--in); } .d-neg { background: var(--out); } .d-none { background: var(--track); }
+  td.pos { color: var(--in); } td.neg { color: var(--out); }
+
+  /* Khata */
+  .pcard { border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin-bottom: 10px; background: var(--card); animation: rise .35s ease both; }
+  .prow { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .prow b { cursor: pointer; } .prow small { display: block; color: var(--mut); }
+  .pamt { font-weight: 800; white-space: nowrap; text-align: right; }
+  .pamt small { font-weight: 500; display: block; font-size: .72rem; }
+  .pbtn { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .pdetail { margin-top: 8px; border-top: 1px dashed var(--line); padding-top: 6px; font-size: .85rem; }
+  .pdetail .r { display: flex; justify-content: space-between; gap: 6px; padding: 5px 0; align-items: center; }
+  .kpair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .kc { border-radius: 14px; padding: 14px; color: #fff; box-shadow: var(--shadow); }
+  .kc.in { background: linear-gradient(135deg, #16a34a, #22c55e); }
+  .kc.out { background: linear-gradient(135deg, #dc2626, #f97316); }
+  .kc small { opacity: .9; } .kc b { display: block; font-size: 1.2rem; margin-top: 4px; }
+
+  /* Tools */
+  .tgrid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+  @media (min-width: 800px) { .tgrid { grid-template-columns: 1fr 1fr; } }
+  .bar { height: 9px; background: var(--track); border-radius: 8px; overflow: hidden; margin-top: 6px; }
+  .bar > div { height: 100%; width: 0; border-radius: 8px; background: linear-gradient(90deg, #6366f1, #22c55e); transition: width .8s ease; }
+  .bar > div.over { background: linear-gradient(90deg, #f97316, #dc2626); }
+  .item { padding: 10px 0; border-bottom: 1px dashed var(--line); }
+  .item .top { display: flex; justify-content: space-between; gap: 8px; font-size: .9rem; }
+  .item .top small { color: var(--mut); }
+  .mini-row { display: flex; gap: 6px; margin-top: 6px; }
+  .mini-row input { padding: 6px 8px; }
+  .denom { display: grid; grid-template-columns: 1fr 90px 110px; gap: 6px 10px; align-items: center; font-size: .9rem; }
+  .denom input { padding: 6px 8px; text-align: right; }
+  .sum-line { margin-top: 10px; display: flex; justify-content: space-between; font-weight: 800; font-size: 1.05rem; }
+
+  /* Bottom nav */
+  nav.bottom {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 30; background: var(--card);
+    border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(6, 1fr);
+    box-shadow: 0 -6px 18px rgba(0,0,0,.06);
+  }
+  nav.bottom button {
+    background: none; border: none; color: var(--mut); font: inherit; font-size: .75rem; padding: 9px 4px 10px; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 2px; transition: color .2s;
+  }
+  nav.bottom button .ni { font-size: 1.25rem; }
+  nav.bottom button.active { color: var(--pri); font-weight: 700; }
+  nav.bottom button.active .ni { transform: translateY(-2px) scale(1.1); transition: transform .2s; }
+
+  /* Modals */
+  .modal { position: fixed; inset: 0; background: rgba(15,23,42,.55); display: none; align-items: flex-end; justify-content: center; z-index: 50; padding: 0; }
+  .modal.open { display: flex; animation: fadeIn .2s ease; }
+  .sheet {
+    background: var(--card); color: var(--txt); width: 100%; max-width: 480px; max-height: 92vh; overflow-y: auto;
+    border-radius: 20px 20px 0 0; padding: 18px; animation: slideUp .3s ease;
+  }
+  @media (min-width: 640px) { .modal { align-items: center; } .sheet { border-radius: 20px; } }
+  @keyframes slideUp { from { transform: translateY(40px); opacity: .3; } }
+  .sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .sheet-head h3 { margin: 0; }
+  .sheet-actions { display: flex; gap: 8px; margin-top: 16px; }
+  .sheet-actions > * { flex: 1; }
+
+  /* Calculator */
+  .calc-disp { background: var(--bg); border-radius: 14px; padding: 14px; text-align: right; font-size: 1.9rem; font-weight: 700; min-height: 70px; word-break: break-all; }
+  .calc-op { font-size: .9rem; color: var(--mut); min-height: 1.2em; text-align: right; }
+  .calc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+  .calc-grid button { border: none; border-radius: 12px; padding: 16px 0; font: inherit; font-size: 1.1rem; font-weight: 600; cursor: pointer; background: var(--bg); color: var(--txt); transition: transform .1s, filter .2s; }
+  .calc-grid button:hover { filter: brightness(1.05); }
+  .calc-grid button:active { transform: scale(.94); }
+  .calc-grid button.op { background: var(--pri); color: #fff; }
+  .calc-grid button.eq { background: var(--in); color: #fff; }
+  .calc-grid button.cl { background: var(--out); color: #fff; }
+
+  /* Toast */
+  #toast {
+    position: fixed; left: 50%; bottom: 96px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+    background: #1e1b4b; color: #fff; padding: 10px 16px; border-radius: 12px; font-size: .88rem; transition: all .3s ease; z-index: 60; max-width: 90vw;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .empty { color: var(--mut); text-align: center; padding: 18px 6px; font-size: .9rem; }
+  .demo-pill { display: inline-block; background: #fde68a; color: #78350f; font-size: .75rem; padding: 3px 9px; border-radius: 999px; margin-bottom: 10px; }
+  .lock { position: fixed; inset: 0; z-index: 100; background: linear-gradient(135deg, #312e81, #4338ca 55%, #6366f1); display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .lock.hide { display: none; }
+  .lock-box { background: var(--card); color: var(--txt); border-radius: 20px; padding: 24px; width: 100%; max-width: 340px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,.3); animation: rise .4s ease both; }
+  .lock-box h3 { margin: 8px 0 14px; }
+  .lock-box input { text-align: center; letter-spacing: 6px; font-size: 1.3rem; margin-bottom: 12px; }
+  .lock-msg { color: var(--out); min-height: 1.2em; margin: 10px 0 0; font-size: .9rem; }
+  .shake { animation: shake .4s; }
+  @keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+  .chip { display: inline-flex; align-items: center; gap: 6px; background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 5px 5px 5px 12px; margin: 4px; font-size: .88rem; }
+  .chip > span { cursor: pointer; }
+  .chip button { background: var(--out); color: #fff; border: none; border-radius: 999px; width: 22px; height: 22px; cursor: pointer; font-size: .7rem; }
+  .ygrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  @media (min-width: 720px) { .ygrid { grid-template-columns: repeat(4, 1fr); } }
+  .mini { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 8px; }
+  .mini h4 { margin: 0 0 6px; font-size: .85rem; text-align: center; }
+  .mgrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+  .md { font-size: 10px; text-align: center; border-radius: 4px; padding: 4px 0; cursor: pointer; color: var(--txt); }
+  .md.blank { visibility: hidden; }
+  .md.in { background: rgba(22,163,74,.35); }
+  .md.out { background: rgba(220,38,38,.35); }
+  .md.both { background: linear-gradient(135deg, rgba(22,163,74,.45) 50%, rgba(220,38,38,.45) 50%); }
+  .md.today { outline: 2px solid #facc15; }
+  .md.sel { background: var(--pri); color: #fff; }
+  .footnote { color: var(--mut); font-size: .78rem; text-align: center; margin: 6px 0 0; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <b>📒 Family Expense</b>
+      <small data-i18n="subtitle">পারিবারিক হিসাব</small>
+    </div>
+    <div class="actions">
+      <button class="icon-btn" id="btn-calc" onclick="openModal('m-calc')" title="Calculator">🧮</button>
+      <select id="g-year" title="Year" onchange="setAllYears(this.value)" style="width:auto;min-width:92px;flex:0 0 auto;background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:10px;padding:7px 10px;font:inherit;font-size:.9rem;font-weight:600"></select>
+      <button class="icon-btn" id="btn-lang" onclick="toggleLang()">EN</button>
+      <button class="icon-btn" id="btn-theme" onclick="toggleTheme()">🌙</button>
+      <button class="icon-btn" onclick="openModal('m-settings')" title="Settings">⚙️</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- HOME -->
+  <section class="view active" id="v-home">
+    <div class="head" style="justify-content:flex-end"><select id="h-year" style="width:auto;min-width:110px" onchange="setAllYears(this.value)"></select></div>
+    <div class="sum" id="sum-cards"></div>
+    <div class="card">
+      <h3 data-i18n="compare">আয়-ব্যয় তুলনা</h3>
+      <div class="donuts">
+        <div class="dbox"><div class="dlabel" id="lbl-cur"></div><div id="c-cur"></div></div>
+        <div class="dbox"><div class="dlabel" id="lbl-prev"></div><div id="c-prev"></div></div>
+      </div>
+      <div class="row-inline" style="margin-top:6px">
+        <div class="legend" id="leg-cur" style="flex:1 1 150px"></div>
+        <div class="legend" id="leg-prev" style="flex:1 1 150px"></div>
+      </div>
+    </div>
+      </section>
+
+  <!-- ANNUAL -->
+  <section class="view" id="v-annual">
+    <div class="card">
+      <div class="head">
+        <h3 data-i18n="annualTitle">বার্ষিক পরিসংখ্যান</h3>
+        <select id="yr" style="width:auto;min-width:130px" onchange="setAllYears(this.value)"></select>
+      </div>
+      <div class="donuts3" id="annual-donuts"></div>
+    </div>
+    <div class="card">
+      <div class="head">
+        <h3 data-i18n="monthly">মাসওয়ারি হিসাব</h3>
+        <button class="btn btn-ghost btn-sm" id="mon-btn" onclick="toggleMonLang()">English</button>
+      </div>
+      <div class="tbl-wrap"><table id="tbl"></table></div>
+    </div>
+    <div class="card">
+      <div class="head">
+        <h3 data-i18n="calTitle">ক্যালেন্ডার</h3>
+        <select id="ca-year" style="width:auto;min-width:110px" onchange="setAllYears(this.value)"></select>
+      </div>
+      <p class="footnote" data-i18n="calLegend">সবুজ: আয় · লাল: ব্যয় · আধা-আধা: দুটোই</p>
+      <div class="ygrid" id="ycal"></div>
+      <h3 id="cal-day-title" style="margin-top:14px"></h3>
+      <div id="cal-day-list"></div>
+    </div>
+  </section>
+
+  <!-- KHATA -->
+  <section class="view" id="v-khata">
+    <div class="card">
+      <div class="head">
+        <h3 data-i18n="khataNames">সদস্য/পার্টির নাম</h3>
+        <select id="k-year" style="width:auto;min-width:110px" onchange="setAllYears(this.value)"></select>
+      </div>
+      <div class="row-inline">
+        <input id="k-newname" data-ph="khataNamePh" placeholder="নাম লিখুন (যেমন: করিম চাচা)" onkeydown="if(event.key==='Enter')kAddName()">
+        <button class="btn" style="flex:0 0 auto" onclick="kAddName()" data-i18n="add">যোগ</button>
+      </div>
+      <div id="k-chips" style="display:flex;flex-wrap:wrap;margin-top:10px"></div>
+    </div>
+    <div class="kpair">
+      <div class="kc in"><small data-i18n="youGet">পাওনা (You Get)</small><b id="k-get">৳ 0</b></div>
+      <div class="kc out"><small data-i18n="youGive">দেনা (You Give)</small><b id="k-give">৳ 0</b></div>
+    </div>
+    <div class="row-inline" style="margin-bottom:12px">
+      <input id="k-search" data-ph="searchMember" placeholder="সদস্য খুঁজুন..." oninput="renderKhata()">
+      <button class="btn" style="flex:0 0 auto" onclick="openPartyModal()" data-i18n="addMember">+ সদস্য/পার্টি</button>
+    </div>
+    <div id="k-list"></div>
+  </section>
+
+  <!-- INCOME -->
+  <section class="view" id="v-income">
+    <div class="card">
+      <div class="head">
+        <h3 data-i18n="incomeTitle">আয়ের হিসাব</h3>
+        <button class="btn btn-in btn-sm" onclick="openTx('in')" data-i18n="addIncome">আয় যোগ</button>
+      </div>
+      <div class="sc in" style="margin:0"><small data-i18n="totalIncome">মোট আয়</small><b id="in-total">৳ 0</b></div>
+    </div>
+    <div class="card">
+      <h3 data-i18n="byCatIn">ক্যাটাগরি অনুযায়ী</h3>
+      <div id="in-cats"></div>
+    </div>
+    <div class="card">
+      <h3 data-i18n="incHistory">আয়ের তালিকা</h3>
+      <div class="filters">
+        <input id="in-q" data-ph="searchPh" placeholder="খুঁজুন..." oninput="renderIncome()">
+        <select id="in-method" onchange="renderIncome()"></select>
+      </div>
+      <div id="in-list"></div>
+    </div>
+  </section>
+
+  <!-- EXPENSE -->
+  <section class="view" id="v-expense">
+    <div class="card">
+      <div class="head">
+        <h3 data-i18n="expenseTitle">ব্যয়ের হিসাব</h3>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+          <select id="ex-year" style="width:auto;min-width:100px" onchange="setAllYears(this.value)"></select>
+          <button class="btn btn-ghost btn-sm" onclick="openNameModal()" data-i18n="addExpNameBtn">+ খরচের নাম</button>
+          <button class="btn btn-out btn-sm" onclick="openTx('out')" data-i18n="addExpense">ব্যয় যোগ</button>
+        </div>
+      </div>
+      <div class="sc out" style="margin:0"><small data-i18n="totalExpense">মোট ব্যয়</small><b id="ex-total">৳ 0</b></div>
+    </div>
+    <div class="card">
+      <h3 data-i18n="byCat">ক্যাটাগরি অনুযায়ী</h3>
+      <div id="ex-cats"></div>
+    </div>
+    <div class="card">
+      <h3 data-i18n="expHistory">ব্যয়ের তালিকা</h3>
+      <div class="filters">
+        <input id="ex-q" data-ph="searchPh" placeholder="খুঁজুন..." oninput="renderExpense()">
+        <select id="ex-method" onchange="renderExpense()"></select>
+      </div>
+      <div id="ex-list"></div>
+    </div>
+  </section>
+
+  <!-- TOOLS -->
+  <section class="view" id="v-tools">
+    <div class="tgrid">
+      <div class="card">
+        <h3 data-i18n="newTx">নতুন লেনদেন</h3>
+        <div class="row-inline">
+          <button class="btn btn-in" onclick="openTx('in')" data-i18n="addIncome">আয় যোগ</button>
+          <button class="btn btn-out" onclick="openTx('out')" data-i18n="addExpense">ব্যয় যোগ</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3 data-i18n="budget">মাসিক বাজেট</h3>
+        <div class="row-inline">
+          <select id="b-cat"></select>
+          <input id="b-amt" type="number" min="0" placeholder="৳">
+          <button class="btn" onclick="setBudget()" data-i18n="set">সেট</button>
+        </div>
+        <div id="b-list" style="margin-top:6px"></div>
+      </div>
+
+      <div class="card">
+        <h3 data-i18n="goals">সঞ্চয় লক্ষ্য</h3>
+        <div class="row-inline">
+          <input id="g-name" placeholder="লক্ষ্যের নাম">
+          <input id="g-target" type="number" min="0" placeholder="লক্ষ্য ৳">
+          <button class="btn" onclick="addGoal()" data-i18n="add">যোগ</button>
+        </div>
+        <div id="g-list" style="margin-top:6px"></div>
+      </div>
+
+      <div class="card">
+        <h3 data-i18n="counter">টাকার নোট গণনা</h3>
+        <div class="denom" id="n-rows"></div>
+        <div class="sum-line"><span data-i18n="total">মোট</span><span id="n-total">৳ 0</span></div>
+        <div class="row-inline" style="margin-top:10px">
+          <button class="btn btn-ghost btn-sm" onclick="resetCount()" data-i18n="reset">রিসেট</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 data-i18n="scratch">স্ক্র্যাচ নোট</h3>
+        <textarea id="notes" data-ph="notesPh" placeholder="এখানে যেকোনো নোট লিখুন..." oninput="S.notes=this.value;writeStore()"></textarea>
+        <p class="footnote" data-i18n="autosave">স্বয়ংক্রিয়ভাবে সেভ হয়</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="head"><h3 data-i18n="history">লেনদেনের ইতিহাস</h3></div>
+      <div class="filters">
+        <input id="f-q" data-ph="searchPh" placeholder="খুঁজুন..." oninput="renderTx()">
+        <select id="t-year" onchange="setAllYears(this.value)"></select>
+        <select id="f-type" onchange="renderTx()"></select>
+        <select id="f-method" onchange="renderTx()"></select>
+      </div>
+      <div id="tx-list"></div>
+    </div>
+  </section>
+</main>
+
+<nav class="bottom">
+  <button data-view="home" class="active"><span class="ni">🏠</span><span data-i18n="home">হোম</span></button>
+  <button data-view="income"><span class="ni">💰</span><span data-i18n="navIncome">আয়</span></button>
+  <button data-view="expense"><span class="ni">💸</span><span data-i18n="navExpense">ব্যয়</span></button>
+  <button data-view="khata"><span class="ni">📖</span><span data-i18n="khata">খাতা</span></button>
+  <button data-view="annual"><span class="ni">📊</span><span data-i18n="annual">বার্ষিক</span></button>
+  <button data-view="tools"><span class="ni">🧰</span><span data-i18n="tools">সব মেনু</span></button>
+</nav>
+
+<!-- Transaction modal -->
+<div class="modal" id="m-tx">
+  <div class="sheet">
+    <div class="sheet-head"><h3 id="tx-title">আয় যোগ</h3><button class="icon-btn" style="color:var(--txt);background:var(--bg)" onclick="closeModal('m-tx')">✕</button></div>
+    <label data-i18n="type">ধরন</label>
+    <select id="f-ttype"></select>
+    <label data-i18n="amount">টাকা</label>
+    <input id="f-amount" type="number" min="0" placeholder="0">
+    <label data-i18n="category">ক্যাটাগরি</label>
+    <select id="f-cat"></select>
+    <label data-i18n="method">পেমেন্ট মাধ্যম</label>
+    <select id="f-method-m"></select>
+    <label data-i18n="date">তারিখ</label>
+    <input id="f-date" type="date">
+    <label data-i18n="party">সদস্য/পার্টি (ঐচ্ছিক)</label>
+    <input id="f-party" placeholder="যেমন: বাবা, দোকান">
+    <label data-i18n="note">নোট</label>
+    <input id="f-note" placeholder="বিবরণ">
+    <div class="sheet-actions">
+      <button class="btn btn-ghost" onclick="closeModal('m-tx')" data-i18n="cancel">বাতিল</button>
+      <button class="btn" onclick="saveTx()" data-i18n="save">সেভ</button>
+    </div>
+  </div>
+</div>
+
+<!-- Party modal -->
+<div class="modal" id="m-party">
+  <div class="sheet">
+    <div class="sheet-head"><h3 data-i18n="newMember">নতুন সদস্য/পার্টি</h3><button class="icon-btn" style="color:var(--txt);background:var(--bg)" onclick="closeModal('m-party')">✕</button></div>
+    <label data-i18n="name">নাম</label>
+    <input id="p-name" placeholder="যেমন: করিম চাচা">
+    <label data-i18n="note">নোট</label>
+    <input id="p-note" placeholder="সম্পর্ক বা বিবরণ">
+    <div class="sheet-actions">
+      <button class="btn btn-ghost" onclick="closeModal('m-party')" data-i18n="cancel">বাতিল</button>
+      <button class="btn" onclick="saveParty()" data-i18n="save">সেভ</button>
+    </div>
+  </div>
+</div>
+
+<!-- Entry modal -->
+<div class="modal" id="m-entry">
+  <div class="sheet">
+    <div class="sheet-head"><h3 id="e-title">এন্ট্রি রেকর্ড</h3><button class="icon-btn" style="color:var(--txt);background:var(--bg)" onclick="closeModal('m-entry')">✕</button></div>
+    <input type="hidden" id="e-pid">
+    <label data-i18n="type">ধরন</label>
+    <select id="e-type"></select>
+    <label data-i18n="amount">টাকা</label>
+    <input id="e-amount" type="number" min="0" placeholder="0">
+    <label data-i18n="date">তারিখ</label>
+    <input id="e-date" type="date">
+    <label data-i18n="method">পেমেন্ট মাধ্যম</label>
+    <select id="e-method"></select>
+    <label data-i18n="note">নোট</label>
+    <input id="e-note" placeholder="বিবরণ">
+    <div class="sheet-actions">
+      <button class="btn btn-ghost" onclick="closeModal('m-entry')" data-i18n="cancel">বাতিল</button>
+      <button class="btn" onclick="saveEntry()" data-i18n="save">সেভ</button>
+    </div>
+  </div>
+</div>
+
+<!-- Calculator modal -->
+<div class="modal" id="m-calc">
+  <div class="sheet">
+    <div class="sheet-head"><h3 data-i18n="calc">ক্যালকুলেটর</h3><button class="icon-btn" style="color:var(--txt);background:var(--bg)" onclick="closeModal('m-calc')">✕</button></div>
+    <div class="calc-op" id="calc-op"></div>
+    <div class="calc-disp" id="calc-disp">0</div>
+    <div class="calc-grid">
+      <button class="cl" onclick="calcPress('C')">C</button>
+      <button onclick="calcPress('⌫')">⌫</button>
+      <button class="op" onclick="calcPress('/')">÷</button>
+      <button class="op" onclick="calcPress('*')">×</button>
+      <button onclick="calcPress('7')">7</button>
+      <button onclick="calcPress('8')">8</button>
+      <button onclick="calcPress('9')">9</button>
+      <button class="op" onclick="calcPress('-')">−</button>
+      <button onclick="calcPress('4')">4</button>
+      <button onclick="calcPress('5')">5</button>
+      <button onclick="calcPress('6')">6</button>
+      <button class="op" onclick="calcPress('+')">+</button>
+      <button onclick="calcPress('1')">1</button>
+      <button onclick="calcPress('2')">2</button>
+      <button onclick="calcPress('3')">3</button>
+      <button class="eq" onclick="calcPress('=')" style="grid-row: span 2">=</button>
+      <button onclick="calcPress('0')" style="grid-column: span 2">0</button>
+      <button onclick="calcPress('.')">.</button>
+    </div>
+  </div>
+</div>
+
+<!-- Settings modal -->
+<div class="modal" id="m-settings">
+  <div class="sheet">
+    <div class="sheet-head"><h3 data-i18n="settings">সেটিংস</h3><button class="icon-btn" style="color:var(--txt);background:var(--bg)" onclick="closeModal('m-settings')">✕</button></div>
+    <p class="footnote" style="text-align:left" data-i18n="dataNote">ডেটা এই ব্রাউজারে সেভ থাকে। নিরাপদে রাখতে নিয়মিত JSON ব্যাকআপ নিন।</p>
+    <div style="display:grid;gap:10px;margin-top:10px">
+      <button class="btn" onclick="exportJSON()" data-i18n="exportJson">JSON ব্যাকআপ</button>
+      <button class="btn" onclick="document.getElementById('imp').click()" data-i18n="importJson">JSON ইমপোর্ট</button>
+      <input id="imp" type="file" accept="application/json" style="display:none" onchange="importJSON(this.files[0])">
+      <button class="btn" onclick="exportCSV()" data-i18n="exportCsv">CSV এক্সপোর্ট (লেনদেন)</button>
+      <button class="btn btn-out" onclick="clearAll()" data-i18n="clearAll">সব ডেটা মুছুন</button>
+    </div>
+    <div style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px">
+      <b data-i18n="changePw">পাসওয়ার্ড বদলান</b>
+      <input id="pw-old" type="password" inputmode="numeric" data-ph="oldPw" placeholder="বর্তমান পাসওয়ার্ড" style="margin-top:8px">
+      <input id="pw-new" type="password" inputmode="numeric" data-ph="newPw" placeholder="নতুন পাসওয়ার্ড (কমপক্ষে ৪ সংখ্যা)" style="margin-top:8px">
+      <input id="pw-new2" type="password" inputmode="numeric" data-ph="newPw2" placeholder="নতুন পাসওয়ার্ড আবার লিখুন" style="margin-top:8px">
+      <button class="btn btn-block" style="margin-top:10px" onclick="changePw()" data-i18n="changePwBtn">পাসওয়ার্ড বদলান</button>
+    </div>
+  </div>
+</div>
+
+<div id="lock" class="lock">
+  <div class="lock-box" id="lock-box">
+    <div style="font-size:2.2rem">🔒</div>
+    <h3 data-i18n="lockTitle">পাসওয়ার্ড দিন</h3>
+    <input id="lock-pw" type="password" inputmode="numeric" data-ph="pwPh" placeholder="পাসওয়ার্ড" onkeydown="if(event.key==='Enter')unlock()">
+    <button class="btn btn-block" onclick="unlock()" data-i18n="unlock">খুলুন</button>
+    <p id="lock-msg" class="lock-msg"></p>
+  </div>
+</div>
+
+<div class="modal" id="m-ename">
+  <div class="sheet">
+    <div class="sheet-head"><h3 data-i18n="addExpNameTitle">খরচের নাম যোগ করুন</h3><button class="icon-btn" style="color:var(--txt);background:var(--bg)" onclick="closeModal('m-ename')">✕</button></div>
+    <label data-i18n="name">নাম</label>
+    <input id="en-name" data-ph="expNamePh" placeholder="যেমন: বাজার, বিদ্যুৎ">
+    <div id="en-list" style="display:flex;flex-wrap:wrap;margin-top:12px"></div>
+    <div class="sheet-actions">
+      <button class="btn btn-ghost" onclick="closeModal('m-ename')" data-i18n="cancel">বাতিল</button>
+      <button class="btn" onclick="saveExpName()" data-i18n="save">সেভ</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ============ Constants & i18n ============ */
+const KEY = 'family_expense_bd_v3';
+const FIXED_YEARS = [2026, 2027, 2028, new Date().getFullYear()];
+const DEFAULT_EXP_NAMES = ['শপিং (পোশাক)', 'নাস্তা', 'খেলনা', 'হাত খরচ', 'কিস্তি'];
+const LOC = { bn: 'bn-BD', en: 'en-US' };
+const CAT_BN = { Salary:'বেতন', Tuition:'টিউশন', Business:'ব্যবসা', Gift:'উপহার', Rent:'বাড়িভাড়া', Electricity:'বিদ্যুৎ', Gas:'গ্যাস', Water:'পানি', Net:'ইন্টারনেট', Groceries:'বাজার', Medicine:'ওষুধ', Education:'শিক্ষা', Transport:'যাতায়াত', Furniture:'আসবাব', Savings:'সঞ্চয়', Other:'অন্যান্য' };
+const CATS = Object.keys(CAT_BN);
+const METH = { cash: ['Cash','ক্যাশ'], bank: ['Bank','ব্যাংক'], mobile: ['Mobile Banking','মোবাইল ব্যাংকিং'] };
+const MON_BN = ['জানু','ফেব্রু','মার্চ','এপ্রি','মে','জুন','জুলাই','আগস্ট','সেপ্টে','অক্টো','নভে','ডিসে'];
+const MON_EN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MON_FULL_BN = ['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
+const PAL = ['#4338ca','#16a34a','#f59e0b','#dc2626','#0ea5e9','#a855f7','#14b8a6','#f97316','#e11d48','#84cc16','#64748b','#eab308','#06b6d4','#8b5cf6','#ec4899','#22c55e'];
+const DENOMS = [1000, 500, 200, 100, 50, 20, 10, 5, 2, 1];
+
+const T = {
+  bn: { subtitle:'পারিবারিক হিসাব', home:'হোম', annual:'বার্ষিক', khata:'খাতা', tools:'সব মেনু',
+    addIncome:'আয় যোগ', addExpense:'ব্যয় যোগ', income:'আয়', expense:'ব্যয়', balance:'ব্যালেন্স',
+    cashIn:'ক্যাশ ইন (আয়)', cashOut:'ক্যাশ আউট (ব্যয়)', curCash:'বর্তমান ক্যাশ', savings:'সঞ্চয়',
+    payable:'দেনা', receivable:'পাওনা', compare:'আয়-ব্যয় তুলনা', thisMonth:'এই মাস', prevMonth:'গত মাস',
+    history:'লেনদেনের ইতিহাস', searchPh:'খুঁজুন...', all:'সব', inOnly:'আয়', outOnly:'ব্যয়', allMethods:'সব মাধ্যম',
+    noTx:'কোনো লেনদেন নেই', annualTitle:'বার্ষিক পরিসংখ্যান', monthly:'মাসওয়ারি হিসাব', month:'মাস',
+    totals:'মোট', youGet:'পাওনা (You Get)', youGive:'দেনা (You Give)', addMember:'+ সদস্য/পার্টি',
+    searchMember:'সদস্য খুঁজুন...', recGet:'+ পাওনা', recGive:'+ দেনা', noParty:'কোনো সদস্য নেই',
+    budget:'মাসিক বাজেট', goals:'সঞ্চয় লক্ষ্য', counter:'টাকার নোট গণনা', scratch:'স্ক্র্যাচ নোট',
+    set:'সেট', add:'যোগ', deposit:'জমা', target:'লক্ষ্য ৳', goalName:'লক্ষ্যের নাম', spent:'খরচ', of:'এর',
+    total:'মোট', reset:'রিসেট', save:'সেভ', cancel:'বাতিল', edit:'সম্পাদনা', delete:'মুছুন',
+    amount:'টাকা', type:'ধরন', category:'ক্যাটাগরি', method:'পেমেন্ট মাধ্যম', date:'তারিখ',
+    party:'সদস্য/পার্টি (ঐচ্ছিক)', note:'নোট', name:'নাম', settings:'সেটিংস',
+    exportJson:'JSON ব্যাকআপ', importJson:'JSON ইমপোর্ট', exportCsv:'CSV এক্সপোর্ট (লেনদেন)',
+    clearAll:'সব ডেটা মুছুন', newTx:'নতুন লেনদেন', navExpense:'ব্যয়', navIncome:'আয়', incomeTitle:'আয়ের হিসাব', totalIncome:'মোট আয়', byCatIn:'ক্যাটাগরি অনুযায়ী', incHistory:'আয়ের তালিকা', noInc:'কোনো আয় নেই', yearNav:'বছর', pickYear:'বছর বেছে নিন', yearSummary:'সারাংশ', yearTxCount:'লেনদেন সংখ্যা', badYear:'সঠিক বছর লিখুন (১৯০০-২১০০)', calTitle:'ক্যালেন্ডার', calLegend:'সবুজ: আয় · লাল: ব্যয় · আধা-আধা: দুটোই', pickDay:'একটি তারিখ বেছে নিন', confirmAgain:'সব ডেটা মুছতে আবার চাপুন', khataNames:'সদস্য/পার্টির নাম', khataNamePh:'নাম লিখুন (যেমন: করিম চাচা)', addExpNameBtn:'+ খরচের নাম', expNamesTitle:'খরচের নামসমূহ', addExpNameTitle:'খরচের নাম যোগ করুন', expNamePh:'যেমন: বাজার, বিদ্যুৎ', noNames:'এখনো কোনো নাম নেই', addExpName:'খরচের নাম লিখে যোগ করুন', lockTitle:'পাসওয়ার্ড দিন', pwPh:'পাসওয়ার্ড', unlock:'খুলুন', wrongPw:'ভুল পাসওয়ার্ড, আবার চেষ্টা করুন', changePw:'পাসওয়ার্ড বদলান', changePwBtn:'পাসওয়ার্ড বদলান', oldPw:'বর্তমান পাসওয়ার্ড', newPw:'নতুন পাসওয়ার্ড (কমপক্ষে ৪ সংখ্যা)', newPw2:'নতুন পাসওয়ার্ড আবার লিখুন', wrongOld:'বর্তমান পাসওয়ার্ড ভুল', pwRule:'কমপক্ষে ৪টি সংখ্যা লিখুন', pwMismatch:'দুইবার লেখা পাসওয়ার্ড মিলছে না', pwChanged:'পাসওয়ার্ড বদলানো হয়েছে', expenseTitle:'ব্যয়ের হিসাব', totalExpense:'মোট ব্যয়', byCat:'ক্যাটাগরি অনুযায়ী', expHistory:'ব্যয়ের তালিকা', noExp:'কোনো ব্যয় নেই',  calc:'ক্যালকুলেটর',
+    editTx:'লেনদেন সম্পাদনা', newMember:'নতুন সদস্য/পার্টি', recordEntry:'এন্ট্রি রেকর্ড',
+    confirmDel:'মুছে ফেলবেন?', invalidAmt:'সঠিক টাকার পরিমাণ লিখুন', needName:'নাম লিখুন',
+    imported:'ইমপোর্ট সফল', badFile:'ফাইলটি সঠিক নয়', cleared:'সব ডেটা মুছে ফেলা হয়েছে',
+    restored:'ডেমো ডেটা ফিরে এসেছে', saved:'সেভ হয়েছে', noEntry:'এই দিনে কোনো এন্ট্রি নেই',
+    overBudget:'বাজেট ছাড়িয়েছে', noBudget:'কোনো বাজেট নেই', noGoal:'কোনো লক্ষ্য নেই',
+    remaining:'বাকি', saveTo:'জমা', reached:'পূরণ', notes:'নোট', notesPh:'এখানে যেকোনো নোট লিখুন...',
+    autosave:'স্বয়ংক্রিয়ভাবে সেভ হয়', dataNote:'ডেটা এই ব্রাউজারে সেভ থাকে। নিরাপদে রাখতে নিয়মিত JSON ব্যাকআপ নিন।',
+    demoNote:'ডেমো ডেটা দেখানো হচ্ছে', savedLabel:'সঞ্চয়', notesCount:'নোট সংখ্যা', pieces:'টি',
+    bnName:'বাংলা', enName:'English', monthNameBtn:'English', monthNameBtnBn:'বাংলা', ttl:'মোট আয়/ব্যয়',
+    noData:'তথ্য নেই', countNote:'নোট/কয়েন' },
+  en: { subtitle:'Family Ledger', home:'Home', annual:'Annual', khata:'Khata', tools:'All Menu',
+    addIncome:'Add Income', addExpense:'Add Expense', income:'Income', expense:'Expense', balance:'Balance',
+    cashIn:'Cash In (Income)', cashOut:'Cash Out (Expense)', curCash:'Current Balance', savings:'Savings',
+    payable:'Payable (Dena)', receivable:'Receivable (Paona)', compare:'Income vs Expense', thisMonth:'This month', prevMonth:'Last month',
+    history:'Transaction History', searchPh:'Search...', all:'All', inOnly:'Income', outOnly:'Expense', allMethods:'All methods',
+    noTx:'No transactions', annualTitle:'Annual Report', monthly:'Monthly breakdown', month:'Month',
+    totals:'Totals', youGet:'You Get', youGive:'You Give', addMember:'+ Member/Party',
+    searchMember:'Search members...', recGet:'+ You Get', recGive:'+ You Give', noParty:'No members yet',
+    budget:'Monthly Budget', goals:'Savings Goals', counter:'Taka Note Counter', scratch:'Scratch Notes',
+    set:'Set', add:'Add', deposit:'Deposit', target:'Target ৳', goalName:'Goal name', spent:'Spent', of:'of',
+    total:'Total', reset:'Reset', save:'Save', cancel:'Cancel', edit:'Edit', delete:'Delete',
+    amount:'Amount', type:'Type', category:'Category', method:'Payment method', date:'Date',
+    party:'Member/Party (optional)', note:'Note', name:'Name', settings:'Settings',
+    exportJson:'JSON Backup', importJson:'JSON Import', exportCsv:'CSV Export (transactions)',
+    clearAll:'Clear All Data', newTx:'New transaction', navExpense:'Expense', navIncome:'Income', incomeTitle:'Income Ledger', totalIncome:'Total income', byCatIn:'By category', incHistory:'Income list', noInc:'No income', yearNav:'Year', pickYear:'Pick a year', yearSummary:'Summary', yearTxCount:'Transactions', badYear:'Enter a valid year (1900-2100)', calTitle:'Calendar', calLegend:'Green: income · Red: expense · Split: both', pickDay:'Pick a day', confirmAgain:'Press again to delete all data', khataNames:'Member/Party names', khataNamePh:'Enter name (e.g. Karim Chacha)', addExpNameBtn:'+ Expense name', expNamesTitle:'Expense names', addExpNameTitle:'Add expense name', expNamePh:'e.g. Groceries, Electricity', noNames:'No names yet', addExpName:'Add expense by name', lockTitle:'Enter password', pwPh:'Password', unlock:'Unlock', wrongPw:'Wrong password, try again', changePw:'Change password', changePwBtn:'Change password', oldPw:'Current password', newPw:'New password (at least 4 digits)', newPw2:'Re-enter new password', wrongOld:'Current password is wrong', pwRule:'Enter at least 4 digits', pwMismatch:'Passwords do not match', pwChanged:'Password changed', expenseTitle:'Expense Ledger', totalExpense:'Total expense', byCat:'By category', expHistory:'Expense list', noExp:'No expenses', calc:'Calculator',
+    editTx:'Edit transaction', newMember:'New member/party', recordEntry:'Record entry',
+    confirmDel:'Delete this?', invalidAmt:'Enter a valid amount', needName:'Enter a name',
+    imported:'Import successful', badFile:'Invalid file', cleared:'All data cleared',
+    restored:'Demo data restored', saved:'Saved', noEntry:'No entries on this day',
+    overBudget:'Over budget', noBudget:'No budgets set', noGoal:'No goals yet',
+    remaining:'left', saveTo:'saved', reached:'reached', notes:'Notes', notesPh:'Write any notes here...',
+    autosave:'Saves automatically', dataNote:'Data is stored in this browser. Export a JSON backup regularly.',
+    demoNote:'Showing demo data', savedLabel:'Savings', notesCount:'Pieces', pieces:'pcs',
+    bnName:'Bangla', enName:'English', monthNameBtn:'English', monthNameBtnBn:'Bangla', ttl:'Total in/out',
+    noData:'No data', countNote:'notes/coins' }
+};
+
+/* ============ Helpers ============ */
+const $ = id => document.getElementById(id);
+const t = k => (T[S.lang] && T[S.lang][k]) || T.en[k] || k;
+const pad = n => String(n).padStart(2, '0');
+const ymd = (y, m, d) => { const x = new Date(y, m, d); return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`; };
+const mk = (y, m) => `${y}-${pad(m + 1)}`;
+const todayYMD = () => { const d = new Date(); return ymd(d.getFullYear(), d.getMonth(), d.getDate()); };
+const curKey = () => { const d = new Date(); return mk(d.getFullYear(), d.getMonth()); };
+const prevKey = () => { const d = new Date(); const p = new Date(d.getFullYear(), d.getMonth() - 1, 1); return mk(p.getFullYear(), p.getMonth()); };
+const fmt = n => '৳ ' + (Number(n) || 0).toLocaleString(LOC[S.lang], { maximumFractionDigits: 2 });
+const num = n => (Number(n) || 0).toLocaleString(LOC[S.lang], { maximumFractionDigits: 2 });
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const catName = k => S.lang === 'bn' ? (CAT_BN[k] || k) : k;
+const methName = k => (METH[k] ? METH[k][S.lang === 'bn' ? 1 : 0] : k);
+const sumOf = (list, type) => list.reduce((s, x) => (type === undefined || x.type === type) ? s + x.amount : s, 0);
+const sumAmt = list => list.reduce((s, x) => s + x.amount, 0);
+const nextId = () => S.seq++;
+const partyNet = (p, yr) => p.entries.filter(e => !yr || e.date.startsWith(yr + '-')).reduce((s, e) => s + (e.type === 'get' ? e.amount : -e.amount), 0);
+
+function toast(msg) {
+  const el = $('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('show'), 1800);
+}
+
+/* ============ Storage ============ */
+let MEM = null;
+function readStore() {
+  try { const r = localStorage.getItem(KEY); return r ? JSON.parse(r) : null; } catch (e) { return MEM; }
+}
+function writeStore() {
+  MEM = JSON.stringify(S);
+  try { localStorage.setItem(KEY, MEM); } catch (e) { /* storage blocked: keep in memory for this session */ }
+}
+function commit(msg) { writeStore(); renderAll(); if (msg) toast(msg); }
+
+function emptyState(keep = {}) {
+  return normalize({ lang: keep.lang || 'bn', dark: !!keep.dark, transactions: [], parties: [], goals: [], budgets: {}, notes: '', seq: 1000, demo: false, year: new Date().getFullYear() });
+}
+
+function normalize(o) {
+  const ver = o.defaultsVersion || 1;
+  return {
+    lang: o.lang || 'bn', dark: !!o.dark,
+    transactions: (Array.isArray(o.transactions) ? o.transactions : []).map(x => (ver < 3 && x.category === 'শপিং' ? { ...x, category: 'শপিং (পোশাক)' } : x)),
+    parties: Array.isArray(o.parties) ? o.parties.map(p => ({ ...p, entries: Array.isArray(p.entries) ? p.entries : [] })) : [],
+    goals: Array.isArray(o.goals) ? o.goals : [],
+    budgets: o.budgets && typeof o.budgets === 'object' ? o.budgets : {},
+    notes: typeof o.notes === 'string' ? o.notes : '',
+    expNames: (() => {
+      let base = Array.isArray(o.expNames) ? o.expNames.filter(x => typeof x === 'string' && x.trim()) : [];
+      if (!o.defaultsAdded) base = [...base, ...DEFAULT_EXP_NAMES];
+      else if ((o.defaultsVersion || 1) < 2) {
+        base = base.map(n => (n === 'হাট খরচ' ? 'হাত খরচ' : n));
+        base.push('কিস্তি');
+      }
+      return [...new Set(base.map(n => (ver < 3 && n === 'শপিং' ? 'শপিং (পোশাক)' : n)))];
+    })(),
+    defaultsAdded: true,
+    defaultsVersion: 3,
+    activeYear: Number(o.activeYear) || new Date().getFullYear(),
+    seq: Number(o.seq) || 1000, demo: !!o.demo, year: Number(o.year) || new Date().getFullYear()
+  };
+}
+
+let S = normalize(readStore() || emptyState());
+const UI = { openParty: new Set(), monLang: null, calc: { cur: '0', prev: null, op: null, fresh: true } };
+UI.monLang = S.lang;
+
+/* ============ Language & theme ============ */
+function toggleLang() { S.lang = S.lang === 'bn' ? 'en' : 'bn'; writeStore(); applyLang(); }
+function toggleTheme() { S.dark = !S.dark; writeStore(); applyTheme(); }
+function applyTheme() {
+  document.body.classList.toggle('dark', S.dark);
+  $('btn-theme').textContent = S.dark ? '☀️' : '🌙';
+}
+function applyLang() {
+  document.documentElement.lang = S.lang === 'bn' ? 'bn' : 'en';
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-ph]').forEach(el => { el.placeholder = t(el.dataset.ph); });
+  $('btn-lang').textContent = S.lang === 'bn' ? 'EN' : 'বাং';
+  $('mon-btn').textContent = UI.monLang === 'bn' ? t('monthNameBtn') : t('monthNameBtnBn');
+  populateSelects();
+  renderAll();
+}
+function toggleMonLang() {
+  UI.monLang = UI.monLang === 'bn' ? 'en' : 'bn';
+  $('mon-btn').textContent = UI.monLang === 'bn' ? t('monthNameBtn') : t('monthNameBtnBn');
+  renderAnnual();
+}
+
+function fillSel(id, items, keep) {
+  const el = $(id); const cur = keep ?? el.value;
+  el.innerHTML = items.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('');
+  if ([...el.options].some(o => o.value === cur)) el.value = cur;
+}
+function populateSelects() {
+  const catItems = CATS.map(c => [c, catName(c)]);
+  const methItems = Object.keys(METH).map(m => [m, methName(m)]);
+  fillSel('f-type', [['all', t('all')], ['in', t('inOnly')], ['out', t('outOnly')]]);
+  fillSel('f-method', [['all', t('allMethods')], ...methItems]);
+  fillSel('ex-method', [['all', t('allMethods')], ...methItems]);
+  fillSel('in-method', [['all', t('allMethods')], ...methItems]);
+
+  fillSel('f-ttype', [['in', t('income')], ['out', t('expense')]]);
+  fillSel('f-cat', catItems);
+  fillSel('f-method-m', methItems);
+  fillSel('b-cat', catItems);
+  fillSel('e-type', [['get', t('recGet').replace('+ ', '')], ['give', t('recGive').replace('+ ', '')]]);
+  fillSel('e-method', methItems);
+  populateYears();
+}
+function populateYears() {
+  ['g-year', 'h-year', 'k-year', 'ex-year', 't-year', 'ca-year', 'yr'].forEach(fillYears);
+}
+
+/* ============ Views ============ */
+function showView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'v-' + name));
+  document.querySelectorAll('nav.bottom button').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+document.querySelectorAll('nav.bottom button').forEach(b => b.addEventListener('click', () => showView(b.dataset.view)));
+
+/* ============ Charts ============ */
+function donutSVG(parts, center, sub) {
+  const total = parts.reduce((s, p) => s + Math.max(0, p.v), 0);
+  const C = 2 * Math.PI * 46;
+  let off = 0, segs = '';
+  if (total > 0) {
+    parts.forEach(p => {
+      if (p.v <= 0) return;
+      const len = p.v / total * C;
+      segs += `<circle cx="60" cy="60" r="46" fill="none" stroke="${p.c}" stroke-width="14" stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-off}" transform="rotate(-90 60 60)"/>`;
+      off += len;
+    });
+  }
+  return `<svg viewBox="0 0 120 120" class="donut"><circle cx="60" cy="60" r="46" fill="none" stroke="var(--track)" stroke-width="14"/>${segs}<text x="60" y="58" text-anchor="middle" class="dc-main">${esc(center)}</text><text x="60" y="72" text-anchor="middle" class="dc-sub">${esc(sub)}</text></svg>`;
+}
+function legendHTML(parts) {
+  if (!parts.length) return `<div class="empty">${t('noData')}</div>`;
+  return parts.map(p => `<div class="lg"><i style="background:${p.c}"></i>${esc(p.label)}<b>${fmt(p.v)}</b></div>`).join('');
+}
+function topN(map, n) {
+  const arr = Object.entries(map).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+  const top = arr.slice(0, n);
+  const rest = arr.slice(n).reduce((s, [, v]) => s + v, 0);
+  if (rest > 0) top.push([t('other') || 'Other', rest]);
+  return top.map(([k, v], i) => ({ label: k.length && CAT_BN[k] ? catName(k) : k, v, c: PAL[i % PAL.length] }));
+}
+
+/* ============ Summary & home ============ */
+function renderHome() {
+  fillYears('h-year');
+  const hy = $('h-year').value;
+  const ins = S.transactions.filter(x => x.type === 'in' && x.date.startsWith(hy + '-'));
+  const outs = S.transactions.filter(x => x.type === 'out' && x.date.startsWith(hy + '-'));
+  const cashIn = sumAmt(ins), cashOut = sumAmt(outs), bal = cashIn - cashOut;
+  const savings = S.goals.reduce((s, g) => s + g.saved, 0);
+  let rec = 0, pay = 0;
+  S.parties.forEach(p => { const n = partyNet(p); if (n > 0) rec += n; else pay += -n; });
+
+  $('sum-cards').innerHTML = [
+    ['cashIn', cashIn, 'in'], ['cashOut', cashOut, 'out'], ['curCash', bal, 'pri'],
+    ['savings', savings, 'pri'], ['payable', pay, 'out'], ['receivable', rec, 'in']
+  ].map(([k, v, c]) => `<div class="sc ${c}"><small>${esc(t(k))}</small><b>${fmt(v)}</b></div>`).join('');
+
+
+  const cur = curKey(), prev = prevKey();
+  const curList = S.transactions.filter(x => x.date.startsWith(cur));
+  const prevList = S.transactions.filter(x => x.date.startsWith(prev));
+  const mkParts = list => [
+    { label: t('income'), v: sumOf(list, 'in'), c: '#16a34a' },
+    { label: t('expense'), v: sumOf(list, 'out'), c: '#dc2626' }
+  ];
+  const cp = mkParts(curList), pp = mkParts(prevList);
+  $('lbl-cur').textContent = t('thisMonth') + ' · ' + fmt(cp[0].v - cp[1].v);
+  $('lbl-prev').textContent = t('prevMonth') + ' · ' + fmt(pp[0].v - pp[1].v);
+  $('c-cur').innerHTML = donutSVG(cp, fmt(cp[0].v - cp[1].v), t('balance'));
+  $('c-prev').innerHTML = donutSVG(pp, fmt(pp[0].v - pp[1].v), t('balance'));
+  $('leg-cur').innerHTML = legendHTML(cp);
+  $('leg-prev').innerHTML = legendHTML(pp);
+  renderTx();
+}
+
+function renderTx() {
+  const q = $('f-q').value.trim().toLowerCase();
+  fillYears('t-year');
+  const ty = $('f-type').value, me = $('f-method').value, yr = $('t-year').value;
+  const list = S.transactions
+    .filter(x => !yr || x.date.startsWith(yr + '-'))
+    .filter(x => (ty === 'all' || x.type === ty) && (me === 'all' || x.method === me))
+    .filter(x => !q || [catName(x.category), x.category, x.party, x.note, String(x.amount)].join(' ').toLowerCase().includes(q))
+    .sort((a, b) => a.date === b.date ? b.id - a.id : (a.date < b.date ? 1 : -1));
+  const box = $('tx-list');
+  if (!list.length) { box.innerHTML = `<div class="empty">${t('noTx')}</div>`; return; }
+  box.innerHTML = list.slice(0, 400).map(x => `
+    <div class="tx">
+      <div class="tx-ico ${x.type}">${x.type === 'in' ? '↓' : '↑'}</div>
+      <div class="tx-main">
+        <b>${esc(catName(x.category))}</b>${x.party ? ' · ' + esc(x.party) : ''}
+        <small>${x.date} · <span class="tag">${esc(methName(x.method))}</span>${x.note ? ' · ' + esc(x.note) : ''}</small>
+      </div>
+      <div class="tx-amt ${x.type}">${x.type === 'in' ? '+' : '−'} ${fmt(x.amount)}</div>
+      <div class="tx-act">
+        <button onclick="openTxById(${x.id})" title="${t('edit')}">✎</button>
+        <button onclick="delTx(${x.id})" title="${t('delete')}">🗑</button>
+      </div>
+    </div>`).join('');
+}
+
+/* ============ Transactions modal ============ */
+let editId = null;
+function openTx(type, tx) {
+  editId = tx ? tx.id : null;
+  $('tx-title').textContent = tx ? t('editTx') : (type === 'in' ? t('addIncome') : t('addExpense'));
+  $('f-ttype').value = tx ? tx.type : type;
+  $('f-amount').value = tx ? tx.amount : '';
+  const extraNames = [...new Set([...S.expNames, ...(tx ? [tx.category] : [])])].filter(n => !CATS.includes(n));
+  fillSel('f-cat', [...CATS.map(c => [c, catName(c)]), ...extraNames.map(n => [n, n])], tx ? tx.category : undefined);
+  $('f-cat').value = tx ? tx.category : (type === 'in' ? 'Salary' : 'Groceries');
+  $('f-method-m').value = tx ? tx.method : 'cash';
+  $('f-date').value = tx ? tx.date : todayYMD();
+  $('f-party').value = tx ? (tx.party || '') : '';
+  $('f-note').value = tx ? (tx.note || '') : '';
+  openModal('m-tx');
+  setTimeout(() => $('f-amount').focus(), 150);
+}
+function openTxById(id) {
+  const x = S.transactions.find(v => v.id === id);
+  if (x) openTx(x.type, x);
+}
+function saveTx() {
+  const amount = parseFloat($('f-amount').value);
+  if (!(amount > 0)) return toast(t('invalidAmt'));
+  const rec = {
+    type: $('f-ttype').value, amount, category: $('f-cat').value,
+    method: $('f-method-m').value, date: $('f-date').value || todayYMD(),
+    party: $('f-party').value.trim(), note: $('f-note').value.trim()
+  };
+  if (editId) {
+    const i = S.transactions.findIndex(v => v.id === editId);
+    if (i >= 0) S.transactions[i] = { ...S.transactions[i], ...rec };
+  } else {
+    S.transactions.push({ id: nextId(), ...rec });
+  }
+  const [y, m] = rec.date.split('-').map(Number);
+  S.year = y;
+  editId = null;
+  closeModal('m-tx');
+  populateYears();
+  commit(t('saved'));
+  if (!$('yr').value) $('yr').value = y;
+}
+function delTx(id) {
+  S.transactions = S.transactions.filter(v => v.id !== id);
+  commit();
+}
+
+/* ============ Income section ============ */
+function renderIncome() {
+  const y = S.activeYear;
+  const q = $('in-q').value.trim().toLowerCase(), me = $('in-method').value;
+  const all = S.transactions.filter(x => x.type === 'in' && x.date.startsWith(y + '-'));
+  const total = sumAmt(all);
+  $('in-total').textContent = fmt(total);
+
+  const cats = {};
+  all.forEach(x => { cats[x.category] = (cats[x.category] || 0) + x.amount; });
+  const catRows = Object.entries(cats).sort((a, b) => b[1] - a[1]);
+  $('in-cats').innerHTML = catRows.length ? catRows.map(([c, v]) => `
+    <div class="item">
+      <div class="top"><span>${esc(catName(c))}</span><b style="color:var(--in)">${fmt(v)}</b></div>
+      <div class="bar"><div style="width:${(total ? v / total * 100 : 0).toFixed(1)}%;background:linear-gradient(90deg,#16a34a,#4ade80)"></div></div>
+    </div>`).join('') : `<div class="empty">${t('noInc')}</div>`;
+
+  const list = all
+    .filter(x => (me === 'all' || x.method === me))
+    .filter(x => !q || [catName(x.category), x.category, x.party, x.note, String(x.amount)].join(' ').toLowerCase().includes(q))
+    .sort((a, b) => a.date === b.date ? b.id - a.id : (a.date < b.date ? 1 : -1));
+  $('in-list').innerHTML = list.length ? list.slice(0, 400).map(txRow).join('') : `<div class="empty">${t('noInc')}</div>`;
+}
+
+/* ============ Expense section ============ */
+function txRow(x) {
+  return `
+    <div class="tx">
+      <div class="tx-ico ${x.type}">${x.type === 'in' ? '↓' : '↑'}</div>
+      <div class="tx-main">
+        <b>${esc(catName(x.category))}</b>${x.party ? ' · ' + esc(x.party) : ''}
+        <small>${x.date} · <span class="tag">${esc(methName(x.method))}</span>${x.note ? ' · ' + esc(x.note) : ''}</small>
+      </div>
+      <div class="tx-amt ${x.type}">${x.type === 'in' ? '+' : '−'} ${fmt(x.amount)}</div>
+      <div class="tx-act">
+        <button onclick="openTxById(${x.id})" title="${t('edit')}">✎</button>
+        <button onclick="delTx(${x.id})" title="${t('delete')}">🗑</button>
+      </div>
+    </div>`;
+}
+function yearRange() {
+  let max = Math.max(new Date().getFullYear(), S.activeYear);
+  S.transactions.forEach(x => { max = Math.max(max, Number(x.date.slice(0, 4))); });
+  S.parties.forEach(p => p.entries.forEach(e => { max = Math.max(max, Number(e.date.slice(0, 4))); }));
+  const out = [];
+  for (let y = Math.min(2026, S.activeYear); y <= Math.max(2050, max + 2); y++) out.push(y);
+  return out;
+}
+function fillYears(id) {
+  const el = $(id);
+  if (!el) return;
+  el.innerHTML = yearRange().map(y => `<option value="${y}">${y}</option>`).join('');
+  el.value = S.activeYear;
+}
+function fillExYears() {
+  const set = new Set(FIXED_YEARS);
+  S.transactions.forEach(x => set.add(Number(x.date.slice(0, 4))));
+  const years = [...set].sort((a, b) => b - a);
+  const el = $('ex-year');
+  const cur = Number(el.value) || new Date().getFullYear();
+  el.innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join('');
+  el.value = years.includes(cur) ? cur : years[0];
+}
+function renderExpense() {
+  const y = $('ex-year').value;
+  const q = $('ex-q').value.trim().toLowerCase(), me = $('ex-method').value;
+  const all = S.transactions.filter(x => x.type === 'out' && x.date.startsWith(y + '-'));
+  const total = sumAmt(all);
+  $('ex-total').textContent = fmt(total);
+
+  const cats = {};
+  all.forEach(x => { cats[x.category] = (cats[x.category] || 0) + x.amount; });
+  const catRows = Object.entries(cats).sort((a, b) => b[1] - a[1]);
+  $('ex-cats').innerHTML = catRows.length ? catRows.map(([c, v]) => `
+    <div class="item">
+      <div class="top"><span>${esc(catName(c))}</span><b style="color:var(--out)">${fmt(v)}</b></div>
+      <div class="bar"><div class="over" style="width:${(total ? v / total * 100 : 0).toFixed(1)}%"></div></div>
+    </div>`).join('') : `<div class="empty">${t('noExp')}</div>`;
+
+  const list = all
+    .filter(x => (me === 'all' || x.method === me))
+    .filter(x => !q || [catName(x.category), x.category, x.party, x.note, String(x.amount)].join(' ').toLowerCase().includes(q))
+        .sort((a, b) => a.date === b.date ? a.id - b.id : (a.date < b.date ? -1 : 1));
+  $('ex-list').innerHTML = list.length ? list.slice(0, 400).map(txRow).join('') : `<div class="empty">${t('noExp')}</div>`;
+}
+function renderNameList() {
+  const box = $('en-list');
+  if (!box) return;
+  box.innerHTML = S.expNames.length
+    ? S.expNames.map((n, i) => `<span class="chip"><span>${esc(n)}</span><button onclick="delExpName(${i})" title="${t('delete')}">✕</button></span>`).join('')
+    : `<div class="empty">${t('noNames')}</div>`;
+}
+function openNameModal() {
+  renderNameList();
+  $('en-name').value = '';
+  openModal('m-ename');
+  setTimeout(() => $('en-name').focus(), 150);
+}
+function saveExpName() {
+  const n = $('en-name').value.trim();
+  if (!n) return toast(t('needName'));
+  if (!S.expNames.includes(n)) S.expNames.push(n);
+  closeModal('m-ename');
+  commit(t('saved'));
+}
+function delExpName(i) {
+  S.expNames.splice(i, 1);
+  commit();
+}
+function openTxNamed(i) {
+  const n = S.expNames[i];
+  if (n === undefined) return;
+  openTx('out');
+  $('f-cat').value = n;
+}
+
+/* ============ Calendar ============ */
+let calSel = '';
+function renderCalendar() {
+  fillYears('ca-year');
+  const y = Number($('ca-year').value);
+  const today = todayYMD();
+  const box = $('ycal');
+  box.innerHTML = '';
+  for (let m = 0; m < 12; m++) {
+    const mini = document.createElement('div');
+    mini.className = 'mini';
+    const h = document.createElement('h4');
+    h.textContent = S.lang === 'bn' ? MON_FULL_BN[m] : MON_EN[m];
+    mini.appendChild(h);
+    const g = document.createElement('div');
+    g.className = 'mgrid';
+    const first = new Date(y, m, 1).getDay(), days = new Date(y, m + 1, 0).getDate();
+    for (let i = 0; i < first; i++) { const b = document.createElement('div'); b.className = 'md blank'; g.appendChild(b); }
+    for (let dd = 1; dd <= days; dd++) {
+      const ds = ymd(y, m, dd);
+      const dayTx = S.transactions.filter(x => x.date === ds);
+      const hasIn = dayTx.some(x => x.type === 'in'), hasOut = dayTx.some(x => x.type === 'out');
+      const el = document.createElement('div');
+      el.className = 'md';
+      el.textContent = dd;
+      if (hasIn && hasOut) el.classList.add('both');
+      else if (hasIn) el.classList.add('in');
+      else if (hasOut) el.classList.add('out');
+      if (ds === today) el.classList.add('today');
+      if (ds === calSel) el.classList.add('sel');
+      el.onclick = () => { calSel = ds; renderCalendar(); };
+      g.appendChild(el);
+    }
+    mini.appendChild(g);
+    box.appendChild(mini);
+  }
+  renderCalDay();
+}
+function renderCalDay() {
+  $('cal-day-title').textContent = calSel ? '📅 ' + calSel : t('pickDay');
+  const list = calSel ? S.transactions.filter(x => x.date === calSel).sort((a, b) => b.id - a.id) : [];
+  $('cal-day-list').innerHTML = !calSel ? '' : (list.length ? list.map(txRow).join('') : `<div class="empty">${t('noEntry')}</div>`);
+}
+
+/* ============ Annual ============ */
+function renderAnnual() {
+  const y = Number($('yr').value) || new Date().getFullYear();
+  const list = S.transactions.filter(x => x.date.startsWith(y + '-'));
+  const incMap = {}, expMap = {};
+  list.forEach(x => { const map = x.type === 'in' ? incMap : expMap; map[x.category] = (map[x.category] || 0) + x.amount; });
+  const inc = sumOf(list, 'in'), exp = sumOf(list, 'out'), bal = inc - exp;
+
+  const incParts = topN(incMap, 6), expParts = topN(expMap, 6);
+  const balParts = [
+    { label: t('savedLabel'), v: Math.max(bal, 0), c: '#16a34a' },
+    { label: t('expense'), v: exp, c: '#dc2626' }
+  ];
+  $('annual-donuts').innerHTML = `
+    <div class="dbox"><div class="dlabel">${t('income')}</div>${donutSVG(incParts, fmt(inc), t('income'))}<div class="legend">${legendHTML(incParts)}</div></div>
+    <div class="dbox"><div class="dlabel">${t('expense')}</div>${donutSVG(expParts, fmt(exp), t('expense'))}<div class="legend">${legendHTML(expParts)}</div></div>
+    <div class="dbox"><div class="dlabel">${t('balance')}</div>${donutSVG(balParts, fmt(bal), t('balance'))}<div class="legend">${legendHTML(balParts)}</div></div>`;
+
+  const names = UI.monLang === 'bn' ? MON_FULL_BN : MON_EN;
+  let rows = '', ti = 0, to = 0;
+  for (let m = 0; m < 12; m++) {
+    const key = mk(y, m);
+    const ml = list.filter(x => x.date.startsWith(key));
+    const i = sumOf(ml, 'in'), o = sumOf(ml, 'out'), b = i - o;
+    ti += i; to += o;
+    const cls = ml.length === 0 ? 'd-none' : (b >= 0 ? 'd-pos' : 'd-neg');
+    rows += `<tr>
+      <td><span class="dot ${cls}"></span>${esc(names[m])}</td>
+      <td>${fmt(i)}</td><td>${fmt(o)}</td>
+      <td class="${b >= 0 ? 'pos' : 'neg'}">${b >= 0 ? '+' : ''}${fmt(b)}</td></tr>`;
+  }
+  const tb = ti - to;
+  $('tbl').innerHTML = `
+    <thead><tr><th>${t('month')}</th><th>${t('income')}</th><th>${t('expense')}</th><th>${t('balance')}</th></tr></thead>
+    <tbody>${rows}</tbody>
+    <tfoot><tr><td>${t('totals')}</td><td>${fmt(ti)}</td><td>${fmt(to)}</td><td class="${tb >= 0 ? 'pos' : 'neg'}">${tb >= 0 ? '+' : ''}${fmt(tb)}</td></tr></tfoot>`;
+}
+
+/* ============ Khata ============ */
+function renderKhata() {
+  fillYears('k-year');
+  const ky = $('k-year').value;
+  $('k-chips').innerHTML = S.parties.length
+    ? S.parties.slice().sort((a, b) => b.id - a.id).map(p => `<span class="chip"><span onclick="delParty(${p.id})" title="${t('delete')}" style="cursor:pointer">${esc(p.name)}</span></span>`).join('')
+    : `<div class="empty">${t('noParty')}</div>`;
+  let rec = 0, pay = 0;
+  S.parties.forEach(p => { const n = partyNet(p, ky); if (n > 0) rec += n; else pay += -n; });
+  $('k-get').textContent = fmt(rec);
+  $('k-give').textContent = fmt(pay);
+
+  const q = $('k-search').value.trim().toLowerCase();
+  const list = S.parties.filter(p => !q || p.name.toLowerCase().includes(q)).slice().sort((a, b) => b.id - a.id);
+  const box = $('k-list');
+  if (!list.length) { box.innerHTML = `<div class="empty">${t('noParty')}</div>`; return; }
+  box.innerHTML = list.map(p => {
+    const n = partyNet(p);
+    const ents = p.entries.filter(e => e.date.startsWith(ky + '-'));
+    const open = UI.openParty.has(p.id);
+    const det = open ? `<div class="pdetail">${
+      ents.length ? ents.slice().sort((a, b) => b.date.localeCompare(a.date)).map(e => `
+        <div class="r">
+          <span class="${e.type === 'get' ? 'in' : 'out'}" style="color:${e.type === 'get' ? 'var(--in)' : 'var(--out)'}">${e.type === 'get' ? t('recGet').replace('+ ', '') : t('recGive').replace('+ ', '')}</span>
+          <span>${e.date} · ${esc(methName(e.method))}${e.note ? ' · ' + esc(e.note) : ''}</span>
+          <span style="white-space:nowrap">${fmt(e.amount)} <button class="tx-act" onclick="delEntry(${p.id},${e.id})" style="background:none;border:none;cursor:pointer">🗑</button></span>
+        </div>`).join('') : `<div class="empty">${t('noEntry')}</div>`
+    }</div>` : '';
+    return `
+      <div class="pcard">
+        <div class="prow">
+          <div><b onclick="togglePD(${p.id})">${esc(p.name)}</b><small>${esc(p.note || '')}</small></div>
+          <div class="pamt" style="color:${n >= 0 ? 'var(--in)' : 'var(--out)'}">${fmt(Math.abs(n))}<small>${n >= 0 ? t('receivable') : t('payable')}</small></div>
+        </div>
+        <div class="pbtn">
+          <button class="btn btn-in btn-sm" onclick="openEntry(${p.id},'get')">${t('recGet')}</button>
+          <button class="btn btn-out btn-sm" onclick="openEntry(${p.id},'give')">${t('recGive')}</button>
+          <button class="btn btn-ghost btn-sm" onclick="delParty(${p.id})">🗑 ${t('delete')}</button>
+        </div>
+        ${det}
+      </div>`;
+  }).join('');
+}
+function kAddName() {
+  const name = $('k-newname').value.trim();
+  if (!name) return toast(t('needName'));
+  S.parties.push({ id: nextId(), name, note: '', entries: [] });
+  $('k-newname').value = '';
+  commit(t('saved'));
+}
+function togglePD(id) {
+  UI.openParty.has(id) ? UI.openParty.delete(id) : UI.openParty.add(id);
+  renderKhata();
+}
+function openPartyModal() { $('p-name').value = ''; $('p-note').value = ''; openModal('m-party'); setTimeout(() => $('p-name').focus(), 150); }
+function saveParty() {
+  const name = $('p-name').value.trim();
+  if (!name) return toast(t('needName'));
+  S.parties.push({ id: nextId(), name, note: $('p-note').value.trim(), entries: [] });
+  $('k-search').value = '';
+  closeModal('m-party');
+  commit(t('saved'));
+  showView('khata');
+}
+function delParty(id) {
+  S.parties = S.parties.filter(p => p.id !== id);
+  UI.openParty.delete(id);
+  commit();
+}
+function openEntry(pid, type) {
+  $('e-pid').value = pid;
+  $('e-type').value = type;
+  $('e-amount').value = '';
+  $('e-date').value = todayYMD();
+  $('e-method').value = 'cash';
+  $('e-note').value = '';
+  const p = S.parties.find(v => v.id === pid);
+  $('e-title').textContent = t('recordEntry') + (p ? ' — ' + p.name : '');
+  openModal('m-entry');
+  setTimeout(() => $('e-amount').focus(), 150);
+}
+function saveEntry() {
+  const amount = parseFloat($('e-amount').value);
+  if (!(amount > 0)) return toast(t('invalidAmt'));
+  const p = S.parties.find(v => v.id === Number($('e-pid').value));
+  if (!p) return;
+  p.entries.push({
+    id: nextId(), type: $('e-type').value, amount,
+    date: $('e-date').value || todayYMD(), method: $('e-method').value,
+    note: $('e-note').value.trim()
+  });
+  UI.openParty.add(p.id);
+  closeModal('m-entry');
+  commit(t('saved'));
+}
+function delEntry(pid, eid) {
+  const p = S.parties.find(v => v.id === pid);
+  if (!p) return;
+  p.entries = p.entries.filter(e => e.id !== eid);
+  commit();
+}
+
+/* ============ Tools ============ */
+function renderTools() {
+  // Budget
+  const cm = curKey();
+  const monthOut = S.transactions.filter(x => x.type === 'out' && x.date.startsWith(cm));
+  const bEntries = Object.entries(S.budgets);
+  $('b-list').innerHTML = bEntries.length ? bEntries.map(([cat, amt]) => {
+    const spent = monthOut.filter(x => x.category === cat).reduce((s, x) => s + x.amount, 0);
+    const pct = amt > 0 ? spent / amt * 100 : 0;
+    const over = pct > 100;
+    return `<div class="item">
+      <div class="top"><span>${esc(catName(cat))} <small>(${fmt(spent)} ${t('of')} ${fmt(amt)})</small></span>
+      <span style="display:flex;gap:6px;align-items:center">
+        <small style="color:${over ? 'var(--out)' : 'var(--mut)'}">${over ? t('overBudget') : fmt(Math.max(0, amt - spent)) + ' ' + t('remaining')}</small>
+        <button class="btn btn-ghost btn-sm" onclick="delBudget('${esc(cat)}')">✕</button></span></div>
+      <div class="bar"><div class="${over ? 'over' : ''}" style="width:${Math.min(pct, 100)}%"></div></div>
+    </div>`;
+  }).join('') : `<div class="empty">${t('noBudget')}</div>`;
+
+  // Goals
+  $('g-list').innerHTML = S.goals.length ? S.goals.map(g => {
+    const pct = g.target > 0 ? Math.min(g.saved / g.target * 100, 100) : 0;
+    return `<div class="item">
+      <div class="top"><b>${esc(g.name)}</b><small>${fmt(g.saved)} / ${fmt(g.target)} · ${pct.toFixed(0)}%</small></div>
+      <div class="bar"><div style="width:${pct}%"></div></div>
+      <div class="mini-row">
+        <input id="gd${g.id}" type="number" min="0" placeholder="৳" style="max-width:140px">
+        <button class="btn btn-sm" onclick="depGoal(${g.id})">${t('deposit')}</button>
+        <button class="btn btn-ghost btn-sm" onclick="delGoal(${g.id})">🗑</button>
+      </div></div>`;
+  }).join('') : `<div class="empty">${t('noGoal')}</div>`;
+
+  // Notes (don't overwrite while typing)
+  if (document.activeElement !== $('notes')) $('notes').value = S.notes;
+
+  // Counter rows (build once)
+  if (!$('n-rows').children.length) {
+    $('n-rows').innerHTML = DENOMS.map(d => `
+      <div>৳ ${num(d)}</div>
+      <input type="number" min="0" value="" id="n${d}" oninput="countNotes()" placeholder="0">
+      <div id="nv${d}" style="text-align:right;color:var(--mut)">৳ 0</div>`).join('');
+  }
+  countNotes();
+}
+function setBudget() {
+  const cat = $('b-cat').value, amt = parseFloat($('b-amt').value);
+  if (!(amt > 0)) return toast(t('invalidAmt'));
+  S.budgets[cat] = amt; $('b-amt').value = '';
+  commit(t('saved'));
+}
+function delBudget(cat) { delete S.budgets[cat]; commit(); }
+function addGoal() {
+  const name = $('g-name').value.trim(), target = parseFloat($('g-target').value);
+  if (!name) return toast(t('needName'));
+  if (!(target > 0)) return toast(t('invalidAmt'));
+  S.goals.push({ id: nextId(), name, target, saved: 0 });
+  $('g-name').value = ''; $('g-target').value = '';
+  commit(t('saved'));
+}
+function depGoal(id) {
+  const g = S.goals.find(v => v.id === id);
+  const amt = parseFloat(document.getElementById('gd' + id).value);
+  if (!g || !(amt > 0)) return toast(t('invalidAmt'));
+  g.saved += amt;
+  commit(t('saved'));
+}
+function delGoal(id) {
+  S.goals = S.goals.filter(g => g.id !== id);
+  commit();
+}
+function countNotes() {
+  let total = 0, pieces = 0;
+  DENOMS.forEach(d => {
+    const c = Math.max(0, parseInt($('n' + d).value, 10) || 0);
+    total += c * d; pieces += c;
+    $('nv' + d).textContent = fmt(c * d);
+  });
+  $('n-total').textContent = fmt(total) + '  (' + num(pieces) + ' ' + t('pieces') + ')';
+}
+function resetCount() { DENOMS.forEach(d => { $('n' + d).value = ''; }); countNotes(); }
+
+/* ============ Calculator ============ */
+const OPSYM = { '+': '+', '-': '−', '*': '×', '/': '÷' };
+function calcApply(a, b, op) {
+  switch (op) {
+    case '+': return a + b;
+    case '-': return a - b;
+    case '*': return a * b;
+    case '/': return b === 0 ? 0 : a / b;
+  }
+  return b;
+}
+function calcPress(k) {
+  const c = UI.calc;
+  if (k === 'C') { UI.calc = { cur: '0', prev: null, op: null, fresh: true }; }
+  else if (k === '⌫') { c.cur = c.cur.length > 1 ? c.cur.slice(0, -1) : '0'; }
+  else if (/[0-9]/.test(k)) {
+    if (c.fresh) { c.cur = k; c.fresh = false; }
+    else c.cur = (c.cur === '0') ? k : c.cur + k;
+  }
+  else if (k === '.') {
+    if (c.fresh) { c.cur = '0.'; c.fresh = false; }
+    else if (!c.cur.includes('.')) c.cur += '.';
+  }
+  else if (['+', '-', '*', '/'].includes(k)) {
+    if (c.prev !== null && c.op && !c.fresh) {
+      c.prev = calcApply(c.prev, parseFloat(c.cur), c.op);
+      c.cur = String(Math.round(c.prev * 1e10) / 1e10);
+    } else c.prev = parseFloat(c.cur);
+    c.op = k; c.fresh = true;
+  }
+  else if (k === '=') {
+    if (c.op !== null && c.prev !== null) {
+      const r = calcApply(c.prev, parseFloat(c.cur), c.op);
+      c.cur = String(Math.round(r * 1e10) / 1e10);
+      c.prev = null; c.op = null; c.fresh = true;
+    }
+  }
+  $('calc-disp').textContent = UI.calc.cur;
+  $('calc-op').textContent = UI.calc.op && UI.calc.prev !== null ? `${num(UI.calc.prev)} ${OPSYM[UI.calc.op]}` : '';
+}
+
+/* ============ Modals ============ */
+function openModal(id) { $(id).classList.add('open'); }
+function closeModal(id) { $(id).classList.remove('open'); }
+document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); }));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.modal.open').forEach(m => m.classList.remove('open')); });
+
+/* ============ Data: backup, import, CSV, demo ============ */
+function download(name, text, type) {
+  const blob = new Blob([text], { type });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+}
+function exportJSON() {
+  download('family-expense-backup.json', JSON.stringify({ ...S, exportedAt: new Date().toISOString() }, null, 2), 'application/json');
+  toast(t('saved'));
+}
+function importJSON(file) {
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const d = JSON.parse(r.result);
+      if (!d || !Array.isArray(d.transactions)) throw new Error('bad');
+      S = normalize(d);
+      closeModal('m-settings');
+      UI.monLang = S.lang;
+      applyTheme(); applyLang();
+      commit(t('imported'));
+    } catch (_) { toast(t('badFile')); }
+  };
+  r.readAsText(file);
+}
+function exportCSV() {
+  const head = ['date', 'type', 'category', 'method', 'party', 'amount', 'note'];
+  const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const rows = S.transactions.slice().sort((a, b) => a.date.localeCompare(b.date)).map(x =>
+    [x.date, x.type === 'in' ? 'income' : 'expense', x.category, x.method, x.party, x.amount, x.note].map(q).join(','));
+  download('family-expense-transactions.csv', '\uFEFF' + [head.join(','), ...rows].join('\n'), 'text/csv;charset=utf-8');
+  toast(t('saved'));
+}
+let clearArmed = false;
+function clearAll() {
+  if (!clearArmed) { clearArmed = true; toast(t('confirmAgain')); setTimeout(() => { clearArmed = false; }, 4000); return; }
+  clearArmed = false;
+  S = emptyState({ lang: S.lang, dark: S.dark });
+  UI.openParty.clear();
+  closeModal('m-settings');
+  commit(t('cleared'));
+}
+
+/* ============ Render ============ */
+function setAllYears(y) {
+  S.activeYear = Number(y) || new Date().getFullYear();
+  writeStore();
+  renderAll();
+}
+function stepYear(d) { setAllYears(S.activeYear + d); }
+
+function renderAll() {
+  populateYears();
+  renderNameList();
+  renderHome();
+  renderAnnual();
+  renderKhata();
+  renderTools();
+  renderExpense();
+  renderIncome();
+  renderCalendar();
+}
+
+/* ============ Password lock ============ */
+const PW_DEFAULT = '7273';
+const PW_KEY = 'family_expense_pw_hash';
+async function hashPw(pw) {
+  const str = 'fe|' + pw;
+  try {
+    if (window.crypto && crypto.subtle) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+      return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+  } catch (e) {}
+  let h = 5381;
+  for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0;
+  return 'h' + (h >>> 0).toString(16);
+}
+async function currentHash() {
+  let h = null;
+  try { h = localStorage.getItem(PW_KEY); } catch (e) {}
+  return h || await hashPw(PW_DEFAULT);
+}
+async function unlock() {
+  const pw = $('lock-pw').value;
+  if ((await hashPw(pw)) === (await currentHash())) {
+    $('lock').classList.add('hide');
+    $('lock-pw').value = '';
+    $('lock-msg').textContent = '';
+  } else {
+    $('lock-msg').textContent = t('wrongPw');
+    $('lock-pw').value = '';
+    const b = $('lock-box'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
+    $('lock-pw').focus();
+  }
+}
+async function changePw() {
+  const oldPw = $('pw-old').value, n1 = $('pw-new').value, n2 = $('pw-new2').value;
+  if ((await hashPw(oldPw)) !== (await currentHash())) return toast(t('wrongOld'));
+  if (!/^\d{4,}$/.test(n1)) return toast(t('pwRule'));
+  if (n1 !== n2) return toast(t('pwMismatch'));
+  try { localStorage.setItem(PW_KEY, await hashPw(n1)); } catch (e) {}
+  ['pw-old', 'pw-new', 'pw-new2'].forEach(id => { $(id).value = ''; });
+  toast(t('pwChanged'));
+}
+setTimeout(() => { const i = $('lock-pw'); if (i) i.focus(); }, 150);
+
+/* ============ Init ============ */
+(function init() {
+  applyTheme();
+  populateSelects();
+  applyLang();
+  showView('home');
+  calcPress('C');
+})();
+</script>
+
+<script>
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
+</script>
+</body>
+</html>
